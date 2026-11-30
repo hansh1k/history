@@ -42,15 +42,22 @@ export interface CombatMapStage {
   step: string;
   period: string;
   location: string;
+  shortLabel: string;
   region: string;
   coordsLabel: string;
   elevationOrDist: string;
-  svgX: number;
-  svgY: number;
+  lat: number;
+  lng: number;
+  zoom: number;
   shortRole: string;
   description: string;
   tasks: string[];
   memoryQuote: string;
+}
+
+export interface GeoCoord {
+  lat: number;
+  lng: number;
 }
 
 export interface PhotoArchiveItem {
@@ -327,11 +334,13 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     step: '01',
     period: '1979 · Старт пути',
     location: 'г. Наровля',
+    shortLabel: 'Наровля (Призыв)',
     region: 'Гомельская область, БССР',
     coordsLabel: '51°48′ с. ш. · 29°30′ в. д.',
     elevationOrDist: 'Точка призыва · Полесье',
-    svgX: 112,
-    svgY: 162,
+    lat: 51.7975,
+    lng: 29.4994,
+    zoom: 7,
     shortRole: 'Призыв в Вооружённые Силы СССР',
     description:
       'Отсюда, с родных берегов Припяти, начался армейский путь Ивана Калистрановича Альховика. Вместе с другими призывниками Наровлянщины он отправился исполнять свой воинский долг.',
@@ -348,11 +357,13 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     step: '02',
     period: '1979 · Учебная часть',
     location: 'п. Печи (г. Борисов)',
+    shortLabel: 'Печи · Борисов',
     region: 'Минская область, БВО',
     coordsLabel: '54°11′ с. ш. · 28°27′ в. д.',
     elevationOrDist: '~310 км к северу от Наровли',
-    svgX: 215,
-    svgY: 102,
+    lat: 54.1972,
+    lng: 28.4525,
+    zoom: 8,
     shortRole: 'Подготовка механика-водителя танка Т-62',
     description:
       'В известной учебной воинской части в Печах Иван Альховик прошёл курс боевой и технической подготовки, освоив вождение и обслуживание среднего танка Т-62.',
@@ -369,11 +380,13 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     step: '03',
     period: 'Декабрь 1979 · Граница',
     location: 'Термез — р. Амударья',
+    shortLabel: 'Термез · Амударья',
     region: 'Пограничный рубеж СССР и ДРА',
     coordsLabel: '37°13′ с. ш. · 67°17′ в. д.',
     elevationOrDist: '~3 450 км на юго-восток · Переправа',
-    svgX: 540,
-    svgY: 288,
+    lat: 37.2242,
+    lng: 67.2783,
+    zoom: 8,
     shortRole: 'Перегон новых танков Т-62 и понтонная переправа',
     description:
       'В числе семи молодых механиков-водителей Иван Альховик принял новую боевую технику, перегнал танк к пограничной реке Амударье и переправился по понтонному мосту на афганский берег.',
@@ -390,11 +403,13 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     step: '04',
     period: '1980–1981 · Боевой рубеж',
     location: 'Хайратон — Саланг — Кабул',
+    shortLabel: 'Саланг — Кабул',
     region: 'Горные магистрали Афганистана',
     coordsLabel: '35°19′ с. ш. · 69°02′ в. д.',
     elevationOrDist: 'Высоты до 3 878 м · Гиндукуш',
-    svgX: 738,
-    svgY: 368,
+    lat: 35.3167,
+    lng: 69.0333,
+    zoom: 7,
     shortRole: 'Сопровождение колонн с топливом и операции с ВДВ',
     description:
       'Основной этап боевой службы: проводка колонн с горючим и военными грузами, охрана офицеров, совместные операции с десантниками, боевое братство интернационального экипажа из 4 человек и тяжёлая утрата сослуживца из Гродно Вячеслава Чигиря.',
@@ -411,11 +426,13 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     step: '05',
     period: 'Возвращение — наши дни',
     location: 'Наровля · Аллея памяти',
+    shortLabel: 'Наровля · Аллея памяти',
     region: 'Гомельская область, Республика Беларусь',
     coordsLabel: '51°48′ с. ш. · 29°30′ в. д.',
     elevationOrDist: 'Возвращение на Родину · ул. Ленина',
-    svgX: 170,
-    svgY: 256,
+    lat: 51.8008,
+    lng: 29.5065,
+    zoom: 11,
     shortRole: 'Патриотическое воспитание и сохранение памяти',
     description:
       'Выполнив интернациональный долг, Иван Калистранович вернулся на родную Наровлянщину. Сегодня он делится живыми воспоминаниями с молодёжью, участвует в памятных мероприятиях на Аллее воинов-интернационалистов.',
@@ -427,6 +444,44 @@ export const COMBAT_MAP_STAGES: CombatMapStage[] = [
     memoryQuote:
       '«Главное, что мы вынесли из той суровой школы — беречь мир, помнить павших товарищей и передавать правду молодым».',
   },
+];
+
+// Historical outbound route segments (Stage 0 -> 1 -> 2 -> 3)
+export const COMBAT_ROUTE_LEGS: GeoCoord[][] = [
+  // Leg 0 -> 1: г. Наровля -> п. Печи (г. Борисов)
+  [
+    {lat: 51.7975, lng: 29.4994},
+    {lat: 52.89, lng: 29.05},
+    {lat: 54.1972, lng: 28.4525},
+  ],
+  // Leg 1 -> 2: п. Печи -> Термез / р. Амударья (марш эшелона)
+  [
+    {lat: 54.1972, lng: 28.4525},
+    {lat: 53.24, lng: 34.36},
+    {lat: 51.53, lng: 46.03},
+    {lat: 46.78, lng: 56.1},
+    {lat: 41.31, lng: 64.5},
+    {lat: 37.2242, lng: 67.2783},
+  ],
+  // Leg 2 -> 3: Термез -> Хайратон -> Пули-Хумри -> перевал Саланг -> Кабул
+  [
+    {lat: 37.2242, lng: 67.2783},
+    {lat: 37.2186, lng: 67.4203},
+    {lat: 36.71, lng: 67.7},
+    {lat: 35.9446, lng: 68.7192},
+    {lat: 35.3167, lng: 69.0333},
+    {lat: 34.5553, lng: 69.2075},
+  ],
+];
+
+// Return route arc from Afghanistan back to Narovlya (Stage 04 -> Stage 05)
+export const RETURN_ROUTE_COORDS: GeoCoord[] = [
+  {lat: 35.3167, lng: 69.0333},
+  {lat: 37.2242, lng: 67.2783},
+  {lat: 39.8, lng: 59.0},
+  {lat: 44.6, lng: 46.2},
+  {lat: 48.5, lng: 35.1},
+  {lat: 51.8008, lng: 29.5065},
 ];
 
 export const PHOTO_ARCHIVE_ITEMS: PhotoArchiveItem[] = [

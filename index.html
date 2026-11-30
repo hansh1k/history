@@ -18,6 +18,30 @@
     <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body>
+    <!-- Non-intrusive Google Maps Platform Quota Notice (shown only on quota exhaustion) -->
+    <div id="gmp-quota-banner" class="gmp-quota-banner" role="alert" hidden>
+      <span>
+        Google Maps Platform quota reached. If you are the app owner, visit
+        <a
+          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="gmp-quota-link"
+        >
+          maps developer site
+        </a>
+        for instructions to update your account.
+      </span>
+      <button
+        type="button"
+        id="btn-dismiss-gmp-quota"
+        class="gmp-quota-dismiss"
+        aria-label="Закрыть уведомление"
+      >
+        ×
+      </button>
+    </div>
+
     <!-- Full-Bleed Atmospheric Backdrop (`fon.png` — Friendship Bridge & Armored Column) -->
     <div class="poster-backdrop" aria-hidden="true">
       <img id="poster-backdrop-img" class="poster-backdrop-img" alt="" referrerpolicy="no-referrer" />
@@ -265,6 +289,9 @@
               </p>
             </div>
             <div class="map-header-actions">
+              <button type="button" id="btn-map-overview" class="btn-outline btn-compact" data-cursor="hover">
+                Весь маршрут
+              </button>
               <button type="button" id="btn-map-prev" class="btn-outline btn-compact" data-cursor="hover">
                 ← Назад
               </button>
@@ -281,7 +308,12 @@
 
           <div class="combat-map-split">
             <div class="map-canvas-frame">
-              <div id="combat-map-svg-host" class="combat-map-svg-host"></div>
+              <div
+                id="combat-map-canvas"
+                class="combat-map-canvas"
+                role="region"
+                aria-label="Интерактивная карта боевого пути Ивана Альховика"
+              ></div>
               <div class="map-legend-bar">
                 <span class="map-legend-item">
                   <span class="legend-swatch is-route"></span> Основной боевой маршрут (1979–1981)
@@ -290,7 +322,7 @@
                   <span class="legend-swatch is-return"></span> Возвращение на Наровлянщину
                 </span>
                 <span class="map-legend-item">
-                  <span class="legend-swatch is-river"></span> Водные рубежи (Припять, Амударья)
+                  <span class="legend-swatch is-pin"></span> Нажмите на метку для подробностей и приближения
                 </span>
               </div>
             </div>

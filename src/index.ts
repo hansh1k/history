@@ -14,7 +14,47 @@ import {
 } from './ui/animations.ts';
 import {prepareTransparentCrestUrl} from './utils/crestProcessor.ts';
 
+// Tier 1 Google Maps Platform Quota Defense (module root)
+let gmpQuotaExceeded = false;
+const notifyGmpQuotaExceeded = (): void => {
+  gmpQuotaExceeded = true;
+  window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+};
+
+(window as Window & {gm_authFailure?: () => void}).gm_authFailure = () => {
+  notifyGmpQuotaExceeded();
+};
+
+const origConsoleError = console.error;
+console.error = (...args: unknown[]) => {
+  origConsoleError.apply(console, args);
+  const msg = args.map((a) => String(a)).join(' ');
+  if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
+    notifyGmpQuotaExceeded();
+  }
+};
+
+function setupGmpQuotaBanner(): void {
+  const banner = document.getElementById('gmp-quota-banner');
+  const dismissBtn = document.getElementById('btn-dismiss-gmp-quota');
+  if (!banner) return;
+
+  const showBanner = () => {
+    banner.hidden = false;
+  };
+
+  if (gmpQuotaExceeded) {
+    showBanner();
+  }
+
+  window.addEventListener('gmp-quota-exceeded', showBanner);
+  dismissBtn?.addEventListener('click', () => {
+    banner.hidden = true;
+  });
+}
+
 async function bootstrapMemorialPoster(): Promise<void> {
+  setupGmpQuotaBanner();
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedMotionQuery.matches;
 

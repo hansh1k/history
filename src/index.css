@@ -131,6 +131,62 @@ button {
   padding: 0 clamp(20px, 4vw, 48px);
 }
 
+/* ── Non-Intrusive Google Maps Quota Notice Banner ────────────────────────── */
+.gmp-quota-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 44px 10px 16px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.gmp-quota-banner[hidden] {
+  display: none;
+}
+
+.gmp-quota-link {
+  color: #451a03;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.gmp-quota-link:hover {
+  color: #92400e;
+}
+
+.gmp-quota-dismiss {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(120, 53, 15, 0.28);
+  background: transparent;
+  color: #78350f;
+  font-size: 1.1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gmp-quota-dismiss:hover {
+  background: rgba(120, 53, 15, 0.1);
+}
+
 /* ── Full-Bleed Atmospheric Backdrop (`fon.png`) ──────────────────────────── */
 .poster-backdrop {
   position: fixed;
@@ -1448,98 +1504,132 @@ button {
   flex-direction: column;
 }
 
-.combat-map-svg-host {
+.combat-map-canvas {
+  position: relative;
   flex: 1;
   width: 100%;
-  min-height: 360px;
+  height: 500px;
+  min-height: 440px;
+  background: #141922;
 }
 
-.combat-map-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+/* Preserve standard native pointer cursors inside Google Maps interactive canvas */
+.combat-map-canvas,
+.combat-map-canvas * {
+  cursor: auto;
 }
 
-.map-region-label {
+.combat-map-canvas .gmap-stage-pin,
+.combat-map-canvas button {
+  cursor: pointer;
+}
+
+.combat-map-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  fill: rgba(246, 244, 239, 0.42);
-  user-select: none;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  background: #11151d;
 }
 
-.map-compass-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
+/* Custom Numbered Google Maps AdvancedMarkerElement Pins */
+.gmap-stage-pin {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  background: rgba(13, 16, 22, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  color: #f6f4ef;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transform: translateY(-6px);
+  transition:
+    transform 0.24s var(--ease-editorial),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+  white-space: nowrap;
+}
+
+.gmap-stage-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 8px solid #0d1016;
+  transition: border-top-color 0.22s ease;
+}
+
+.gmap-pin-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  background: rgba(217, 138, 43, 0.22);
+  border: 1px solid rgba(217, 138, 43, 0.7);
+  color: #f2a43b;
+  font-size: 0.72rem;
   font-weight: 700;
-  fill: var(--accent-hover);
+  line-height: 1;
 }
 
-.map-active-route {
-  transition: stroke-dashoffset 0.9s var(--ease-editorial);
-}
-
-.map-return-route {
-  transition: opacity 0.6s ease;
-}
-
-.map-moving-marker {
-  transition: transform 0.85s var(--ease-editorial);
-}
-
-.map-waypoint {
-  outline: none;
-}
-
-.waypoint-diamond {
-  fill: #11151d;
-  stroke: rgba(255, 255, 255, 0.46);
-  stroke-width: 1.6;
-  transition: fill 0.25s ease, stroke 0.25s ease, transform 0.25s ease;
-}
-
-.waypoint-core {
-  fill: rgba(255, 255, 255, 0.72);
-  transition: fill 0.25s ease;
-}
-
-.map-waypoint:hover .waypoint-diamond,
-.map-waypoint:focus-visible .waypoint-diamond {
-  stroke: var(--accent-hover);
-  fill: rgba(217, 138, 43, 0.24);
-}
-
-.map-waypoint.is-visited .waypoint-diamond {
-  stroke: var(--accent);
-  fill: rgba(217, 138, 43, 0.18);
-}
-
-.map-waypoint.is-active .waypoint-diamond {
-  fill: var(--accent);
-  stroke: #ffffff;
-  stroke-width: 2;
-}
-
-.map-waypoint.is-active .waypoint-core {
-  fill: #0a0c10;
-}
-
-.waypoint-step-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  fill: rgba(242, 164, 59, 0.86);
-  user-select: none;
-}
-
-.waypoint-city-label {
+.gmap-pin-label {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 0.84rem;
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  fill: #ffffff;
-  user-select: none;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.gmap-stage-pin:hover,
+.gmap-stage-pin:focus-visible {
+  border-color: var(--accent-hover);
+  transform: translateY(-9px) scale(1.04);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.56);
+}
+
+.gmap-stage-pin.is-visited {
+  border-color: var(--accent);
+}
+
+.gmap-stage-pin.is-visited .gmap-pin-step {
+  background: rgba(217, 138, 43, 0.34);
+  color: #ffffff;
+}
+
+.gmap-stage-pin.is-active {
+  background: #c93b2b;
+  border-color: #ffffff;
+  transform: translateY(-10px) scale(1.08);
+  box-shadow:
+    0 12px 28px rgba(201, 59, 43, 0.45),
+    0 0 0 3px rgba(242, 164, 59, 0.45);
+}
+
+.gmap-stage-pin.is-active::after {
+  border-top-color: #c93b2b;
+}
+
+.gmap-stage-pin.is-active .gmap-pin-step {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0a0c10;
 }
 
 .map-legend-bar {
@@ -1566,15 +1656,18 @@ button {
 }
 
 .legend-swatch.is-route {
-  background: linear-gradient(90deg, var(--accent), var(--flame));
+  background: linear-gradient(90deg, var(--flame), var(--accent-hover));
 }
 
 .legend-swatch.is-return {
   border-top: 2px dashed #e8c170;
 }
 
-.legend-swatch.is-river {
-  background: rgba(104, 172, 226, 0.75);
+.legend-swatch.is-pin {
+  width: 10px;
+  height: 10px;
+  background: var(--flame);
+  border: 1.5px solid #ffffff;
 }
 
 .map-stage-panel {
