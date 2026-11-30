@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>У каждого времени свои герои — Иван Альховик</title>
+    <meta
+      name="description"
+      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистрановича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
+    />
+    <meta property="og:title" content="У каждого времени свои герои — Иван Альховик" />
+    <meta
+      property="og:description"
+      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистрановича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <!-- Full-Bleed Atmospheric Backdrop (`fon.png` — Friendship Bridge & Armored Column) -->
+    <div class="poster-backdrop" aria-hidden="true">
+      <img id="poster-backdrop-img" class="poster-backdrop-img" alt="" referrerpolicy="no-referrer" />
+      <div class="poster-backdrop-scrim"></div>
+    </div>
+
+    <!-- Subtle 3D Ambient Memorial Embers -->
+    <div id="stage" class="pre" aria-hidden="true"></div>
+
+    <!-- Scroll Reading Progress Line -->
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+    </div>
+
+    <!-- Launch Intro Splash Cinema (School Crest `gerb.png` Vertical Curtain Reveal) -->
+    <div
+      id="intro-splash"
+      class="intro-splash"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Заставка интерактивного плаката «У каждого времени свои герои»"
+      hidden
+    >
+      <canvas id="intro-canvas"></canvas>
+      <div class="intro-copy">
+        <div class="intro-kicker">
+          Конкурс «У каждого времени свои герои» · ГУО «СШ №2 г. Наровли им. И.М. Шаврея»
+        </div>
+        <h2 class="intro-title">Иван Альховик</h2>
+        <p class="intro-subtitle">
+          Боевой путь воина-интернационалиста · Механик-водитель танка Т-62 · Афганистан, 1979–1981
+        </p>
+      </div>
+      <button type="button" id="btn-skip-intro" class="intro-skip-btn" data-cursor="hover">
+        Пропустить →
+      </button>
+      <div class="intro-progress-track" aria-hidden="true">
+        <div id="intro-progress-bar" class="intro-progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- Fixed 3-Zone Header with Interactive 3D School Crest -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#hero" class="brand-link" data-cursor="inspect" aria-label="В начало плаката">
+          <div id="brand-emblem-3d" class="brand-emblem-3d" aria-hidden="true"></div>
+          <span class="brand-name">СШ №2 г. Наровли</span>
+        </a>
+
+        <nav class="topbar-nav" aria-label="Разделы плаката">
+          <a href="#hero" class="nav-link is-active" data-cursor="hover">Герой</a>
+          <a href="#biography" class="nav-link" data-cursor="hover">Биография</a>
+          <a href="#combat-map" class="nav-link" data-cursor="hover">Карта пути</a>
+          <a href="#photo-archive" class="nav-link" data-cursor="hover">Фотоархив</a>
+          <a href="#memorial-roster" class="nav-link" data-cursor="hover">Память</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-replay-intro" class="btn-topbar-ghost" data-cursor="hover">
+            Заставка
+          </button>
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="btn-mobile-menu"
+            aria-label="Открыть меню"
+            aria-expanded="false"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Мобильное меню" hidden>
+      <a href="#hero" class="nav-link">Герой</a>
+      <a href="#biography" class="nav-link">Биография</a>
+      <a href="#combat-map" class="nav-link">Карта пути</a>
+      <a href="#photo-archive" class="nav-link">Фотоархив</a>
+      <a href="#memorial-roster" class="nav-link">Память</a>
+      <button type="button" id="btn-mobile-replay-intro" class="btn-outline">
+        Повторить заставку
+      </button>
+    </nav>
+
+    <main class="portal-main">
+      <!-- ═══════════════ SECTION 1: ATMOSPHERIC HERO ═══════════════ -->
+      <section id="hero" class="hero-section">
+        <div class="container">
+          <div class="hero-top-grid">
+            <div class="hero-title-block">
+              <div class="hero-meta-line">
+                <span>ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»</span>
+                <span aria-hidden="true">·</span>
+                <span>Афганистан 1979–1981</span>
+              </div>
+              <h1 class="hero-headline">
+                <span class="mask-clip"><span class="mask-inner">Воин-интернационалист</span></span>
+                <br />
+                <span class="mask-clip"><span class="mask-inner accent-gold">Иван Альховик</span></span>
+              </h1>
+            </div>
+
+            <div class="hero-lead-col">
+              <p class="hero-lead">
+                Интерактивный плакат и тематический доклад к конкурсу «У каждого времени свои герои».
+                История уроженца Наровлянщины Ивана Калистрановича Альховика — механика-водителя
+                среднего танка Т-62, переправившегося через Амударью в первой волне ввода войск в
+                Афганистан.
+              </p>
+              <div class="hero-cta-row">
+                <a href="#combat-map" class="btn-primary" data-cursor="hover">Карта боевого пути</a>
+                <a href="#photo-archive" class="btn-outline" data-cursor="hover">Фотохроника Т-62</a>
+                <button type="button" id="btn-open-report" class="btn-outline" data-cursor="hover">
+                  Текст доклада
+                </button>
+              </div>
+              <div class="hero-source-note">
+                <span class="hero-source-label">Исторические материалы:</span>
+                <a
+                  href="https://narovlya.by/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hero-source-link"
+                  data-cursor="hover"
+                >
+                  районная газета «Прыпяцкая праўда» (narovlya.by) ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-masthead-stage" aria-hidden="true">
+            <div id="big-word" class="big-word">
+              <i>Г</i><i>Е</i><i>Р</i><i>О</i><i>Й</i>
+            </div>
+          </div>
+
+          <div id="hero-highlights-grid" class="hero-highlights-grid"></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ SECTION 2: BIOGRAPHY & CHRONICLE ═══════════════ -->
+      <section id="biography" class="portal-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <div class="section-kicker">01 · Личное дело и биографические главы</div>
+              <h2 class="section-title">
+                <span class="mask-clip"><span class="mask-inner">Биография и боевая летопись</span></span>
+              </h2>
+              <p class="section-subtitle">
+                От учебного танкодрома в Печах и переправы по понтонному мосту через Амударью до
+                сопровождения колонн, боевых операций с десантниками и уроков мужества в родной Наровле.
+              </p>
+            </div>
+          </div>
+
+          <div class="bio-split-grid">
+            <aside class="dossier-panel" aria-label="Справочные сведения о герое">
+              <div class="dossier-head">
+                <div class="dossier-number mono-num">Т-62</div>
+                <div>
+                  <div class="dossier-role">Механик-водитель · 1979–1981</div>
+                  <h3 class="dossier-name">Альховик Иван Калистранович</h3>
+                </div>
+              </div>
+
+              <div class="veteran-photo-slot">
+                <div class="veteran-photo-frame">
+                  <img
+                    id="veteran-photo-img"
+                    class="veteran-photo-img"
+                    alt="Личная архивная фотография Ивана Калистрановича Альховика"
+                    referrerpolicy="no-referrer"
+                    hidden
+                  />
+                  <div id="veteran-photo-empty" class="veteran-photo-empty">
+                    <span class="veteran-photo-kicker mono-num">Личный фотоархив ветерана</span>
+                    <p class="veteran-photo-hint">
+                      В открытых интернет-источниках портрет И. К. Альховика не опубликован.
+                      Вы можете добавить подлинное фото из школьного музея или семейного альбома.
+                    </p>
+                  </div>
+                </div>
+                <div class="veteran-photo-actions">
+                  <input type="file" id="veteran-photo-input" accept="image/*" hidden />
+                  <button
+                    type="button"
+                    id="btn-upload-veteran-photo"
+                    class="btn-outline btn-compact"
+                    data-cursor="hover"
+                  >
+                    Добавить фото героя
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-clear-veteran-photo"
+                    class="btn-outline btn-compact"
+                    data-cursor="hover"
+                    hidden
+                  >
+                    Убрать фото
+                  </button>
+                </div>
+              </div>
+
+              <div id="dossier-cards-host" class="dossier-cards"></div>
+            </aside>
+
+            <div class="bio-reader-panel">
+              <div
+                id="bio-chapter-tabs"
+                class="bio-chapter-tabs"
+                role="tablist"
+                aria-label="Главы биографии"
+              ></div>
+              <div id="bio-chapter-body" class="bio-chapter-body" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="chronicle-subhead">
+            <div class="section-kicker">Эпизоды службы · Нажмите на карточку для подробностей</div>
+            <h3 class="section-title section-title-sub">Шесть страниц боевого пути</h3>
+          </div>
+          <div id="chronicle-facts-grid" class="chronicle-facts-grid"></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ SECTION 3: INTERACTIVE COMBAT PATH MAP ═══════════════ -->
+      <section id="combat-map" class="portal-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <div class="section-kicker">02 · География подвига · 1979–1981</div>
+              <h2 class="section-title">
+                <span class="mask-clip"><span class="mask-inner">Интерактивная карта боевого пути</span></span>
+              </h2>
+              <p class="section-subtitle">
+                Выбирайте точки маршрута на карте или запустите автоматический показ, чтобы проследить
+                путь Ивана Альховика от Наровли и Печей до переправы через Амударью и гор Афганистана.
+              </p>
+            </div>
+            <div class="map-header-actions">
+              <button type="button" id="btn-map-prev" class="btn-outline btn-compact" data-cursor="hover">
+                ← Назад
+              </button>
+              <button type="button" id="btn-map-next" class="btn-outline btn-compact" data-cursor="hover">
+                Вперёд →
+              </button>
+              <button type="button" id="btn-map-tour" class="btn-primary btn-compact" data-cursor="hover">
+                Проложить маршрут
+              </button>
+            </div>
+          </div>
+
+          <div id="combat-map-timeline" class="combat-map-timeline" aria-label="Этапы маршрута"></div>
+
+          <div class="combat-map-split">
+            <div class="map-canvas-frame">
+              <div id="combat-map-svg-host" class="combat-map-svg-host"></div>
+              <div class="map-legend-bar">
+                <span class="map-legend-item">
+                  <span class="legend-swatch is-route"></span> Основной боевой маршрут (1979–1981)
+                </span>
+                <span class="map-legend-item">
+                  <span class="legend-swatch is-return"></span> Возвращение на Наровлянщину
+                </span>
+                <span class="map-legend-item">
+                  <span class="legend-swatch is-river"></span> Водные рубежи (Припять, Амударья)
+                </span>
+              </div>
+            </div>
+
+            <aside id="combat-map-dossier" class="map-stage-panel" aria-live="polite"></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ SECTION 4: DOCUMENTARY PHOTO ARCHIVE & T-62 ═══════════════ -->
+      <section id="photo-archive" class="portal-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <div class="section-kicker">03 · Фотохроника боевого пути и техники</div>
+              <h2 class="section-title">
+                <span class="mask-clip"><span class="mask-inner">Танк Т-62 и кадры боевого пути</span></span>
+              </h2>
+              <p class="section-subtitle">
+                Подлинные архивные фотографии из открытых источников (Wikimedia Commons, фотоархив
+                РИА Новости): средний танк Т-62, рубеж Амударьи, горные колонны, десантники и память
+                Беларуси о воинах-интернационалистах.
+              </p>
+            </div>
+            <div class="map-header-actions">
+              <button type="button" id="btn-photo-prev" class="btn-outline btn-compact" data-cursor="hover">
+                ← Предыдущий
+              </button>
+              <button type="button" id="btn-photo-next" class="btn-outline btn-compact" data-cursor="hover">
+                Следующий →
+              </button>
+              <button type="button" id="btn-photo-zoom" class="btn-primary btn-compact" data-cursor="hover">
+                Открыть крупно
+              </button>
+            </div>
+          </div>
+
+          <div class="photo-showcase-grid">
+            <div class="photo-viewport-shell">
+              <button
+                type="button"
+                id="photo-stage-frame"
+                class="photo-stage-frame"
+                data-cursor="inspect"
+                aria-label="Открыть фотографию в увеличенном виде"
+              >
+                <img
+                  id="photo-stage-img"
+                  class="photo-stage-img"
+                  alt="Архивный снимок среднего танка Т-62 в Афганистане"
+                  referrerpolicy="no-referrer"
+                />
+                <span class="photo-stage-hint mono-num">Нажмите на кадр для увеличения ↗</span>
+              </button>
+              <div class="photo-viewport-footer">
+                <span class="drag-hint">Листайте фотохронику или выберите архивный кадр справа</span>
+                <span id="photo-plate-code" class="mono-num photo-plate-code">КАДР 01 / 06 · АРХИВ</span>
+              </div>
+            </div>
+
+            <div class="photo-info-col">
+              <div
+                id="photo-archive-tabs"
+                class="photo-archive-tabs"
+                aria-label="Выбор фотографии из хроники"
+              ></div>
+              <article class="photo-spec-card">
+                <div id="photo-archive-period" class="photo-spec-kicker mono-num"></div>
+                <h3 id="photo-archive-title" class="photo-spec-title"></h3>
+                <div id="photo-archive-spec" class="photo-spec-meta mono-num"></div>
+                <p id="photo-archive-desc" class="photo-spec-desc"></p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ SECTION 5: NAROVLYA MEMORIAL ALLEY ═══════════════ -->
+      <section id="memorial-roster" class="portal-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <div class="section-kicker">04 · Наровлянский район · 65 земляков в строю памяти</div>
+              <h2 class="section-title">
+                <span class="mask-clip"><span class="mask-inner">Аллея воинов-интернационалистов</span></span>
+              </h2>
+              <p class="section-subtitle">
+                Вместе с Иваном Калистрановичем Альховиком наша школа хранит память о воинах-земляках
+                Наровлянщины, с честью выполнивших интернациональный долг в Афганистане.
+              </p>
+            </div>
+            <div class="map-header-actions">
+              <button type="button" id="btn-footer-report" class="btn-primary btn-compact" data-cursor="hover">
+                Открыть план доклада
+              </button>
+            </div>
+          </div>
+
+          <div id="veterans-roster-grid" class="veterans-roster-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="portal-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand-block">
+            <img
+              id="footer-school-crest"
+              class="footer-crest-img"
+              alt="Герб ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»"
+              referrerpolicy="no-referrer"
+            />
+            <div>
+              <h3 class="footer-brand-title">У каждого времени свои герои</h3>
+              <p class="footer-brand-desc">
+                Конкурсный интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста
+                Ивана Калистрановича Альховика.
+              </p>
+            </div>
+          </div>
+
+          <div class="footer-contacts">
+            <h4 class="footer-col-title">Учреждение образования</h4>
+            <p>ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»</p>
+            <p>Гомельская область, г. Наровля, ул. Октябрьская, 35</p>
+            <p>Основана в 1972 году</p>
+          </div>
+
+          <div class="footer-socials">
+            <h4 class="footer-col-title">Разделы и источники</h4>
+            <a href="#biography" class="footer-social-link" data-cursor="hover">Биография и хроника →</a>
+            <a href="#combat-map" class="footer-social-link" data-cursor="hover">Интерактивная карта пути →</a>
+            <a href="#photo-archive" class="footer-social-link" data-cursor="hover">Фотохроника и танк Т-62 →</a>
+            <a
+              href="https://narovlya.by/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-social-link"
+              data-cursor="hover"
+            >
+              Газета «Прыпяцкая праўда» (narovlya.by) ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>Конкурсная работа · ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»</span>
+          <span>Вечная признательность воинам-интернационалистам Наровлянщины</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Editorial Detail Modal -->
+    <div
+      id="editorial-modal"
+      class="editorial-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      hidden
+    >
+      <div class="editorial-modal-dialog">
+        <button
+          type="button"
+          id="btn-modal-close"
+          class="btn-modal-close"
+          aria-label="Закрыть окно"
+          data-cursor="hover"
+        >
+          ×
+        </button>
+        <div id="modal-meta" class="modal-meta"></div>
+        <h3 id="modal-title" class="modal-title"></h3>
+        <p id="modal-lead" class="modal-lead"></p>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
