@@ -1,6 +1,6 @@
-import {importLibrary, setOptions} from '@googlemaps/js-api-loader';
-
 import {
+  ARCHIVE_PHOTOS,
+  COMBAT_MAP_BOUNDS,
   COMBAT_MAP_STAGES,
   COMBAT_ROUTE_LEGS,
   RETURN_ROUTE_COORDS,
@@ -8,13 +8,20 @@ import {
   type GeoCoord,
 } from '../data/heroData.ts';
 
-let mapsApiConfigured = false;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+interface ProjectedPoint {
+  xPx: number;
+  yPx: number;
+  xPct: number;
+  yPct: number;
+}
 
 /**
- * Interactive 2D Google Map showing Ivan Alkhovik's historical combat path (1979–1981):
+ * Interactive Satellite Map Photograph with SVG Combat Route & Clickable Pins:
  * Наровля -> Печи (Борисов) -> Термез / р. Амударья -> Хайратон–Саланг–Кабул -> Наровля.
- * Uses @googlemaps/js-api-loader (setOptions + importLibrary), AdvancedMarkerElement,
- * and geodesic Polylines with directional arrows.
+ * Uses a real NASA Blue Marble Equirectangular satellite photograph cropped to
+ * [20°E..78°E, 28°N..60°N] so every coordinate maps mathematically onto the terrain.
  */
 export class CombatMapController {
   private readonly mapHost: HTMLElement | null;
@@ -26,21 +33,19 @@ export class CombatMapController {
   private readonly tourBtn: HTMLButtonElement | null;
 
   private activeIndex = 0;
-  private hasInteracted = false;
+  private zoomedIn = false;
   private tourActive = false;
   private tourTimer: number | null = null;
-  private mapInitPromise: Promise<void> | null = null;
-  private observer: IntersectionObserver | null = null;
 
-  private map: google.maps.Map | null = null;
-  private routeBounds: google.maps.LatLngBounds | null = null;
-  private ghostPolyline: google.maps.Polyline | null = null;
-  private activeCasingPolyline: google.maps.Polyline | null = null;
-  private activePolyline: google.maps.Polyline | null = null;
-  private returnPolyline: google.maps.Polyline | null = null;
-  private markers: google.maps.marker.AdvancedMarkerElement[] = [];
-  private pinElements: HTMLButtonElement[] = [];
-  private symbolPathForwardArrow: google.maps.SymbolPath | null = null;
+  private stageLayer: HTMLElement | null = null;
+  private activeCasingPath: SVGPathElement | null = null;
+  private activeRoutePath: SVGPathElement | null = null;
+  private returnRoutePath: SVGPathElement | null = null;
+  private pulseRing: SVGCircleElement | null = null;
+  private pulseDot: SVGCircleElement | null = null;
+  private routeTotalLength = 1;
+  private stagePathFractions: number[] = [0, 0.12, 0.88, 1];
+  private pinButtons: HTMLButtonElement[] = [];
 
   constructor() {
     this.mapHost = document.getElementById('combat-map-canvas');
@@ -51,271 +56,361 @@ export class CombatMapController {
     this.nextBtn = document.getElementById('btn-map-next') as HTMLButtonElement | null;
     this.tourBtn = document.getElementById('btn-map-tour') as HTMLButtonElement | null;
 
+    this.buildPhotoMap();
     this.buildTimelineControls();
     this.bindControls();
-    this.renderLoadingState('Загрузка интерактивной карты маршрута…');
-    this.selectStage(0, {focusCamera: false});
-    this.setupDeferredInit();
+    this.selectStage(0, {zoomCamera: false});
   }
 
-  private setupDeferredInit(): void {
-    if (!this.mapHost) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      void this.ensureMapInitialized();
-      return;
+  private project(lat: number, lng: number): ProjectedPoint {
+    const xNorm =
+      (lng - COMBAT_MAP_BOUNDS.minLng) /
+      (COMBAT_MAP_BOUNDS.maxLng - COMBAT_MAP_BOUNDS.minLng);
+    const yNorm =
+      (COMBAT_MAP_BOUNDS.maxLat - lat) /
+      (COMBAT_MAP_BOUNDS.maxLat - COMBAT_MAP_BOUNDS.minLat);
+    return {
+      xPx: xNorm * COMBAT_MAP_BOUNDS.width,
+      yPx: yNorm * COMBAT_MAP_BOUNDS.height,
+      xPct: xNorm * 100,
+      yPct: yNorm * 100,
+    };
+  }
+
+  private createSvgEl<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string | number> = {}
+  ): SVGElementTagNameMap[K] {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  private buildSmoothPath(coords: GeoCoord[]): string {
+    if (coords.length === 0) return '';
+    const pts = coords.map((c) => this.project(c.lat, c.lng));
+    if (pts.length === 1) {
+      return `M ${pts[0].xPx.toFixed(1)} ${pts[0].yPx.toFixed(1)}`;
     }
 
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          this.observer?.disconnect();
-          this.observer = null;
-          void this.ensureMapInitialized();
-        }
-      },
-      {rootMargin: '700px 0px'}
-    );
-    this.observer.observe(this.mapHost);
+    let d = `M ${pts[0].xPx.toFixed(1)} ${pts[0].yPx.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+
+      const cp1x = p1.xPx + (p2.xPx - p0.xPx) / 6;
+      const cp1y = p1.yPx + (p2.yPx - p0.yPx) / 6;
+      const cp2x = p2.xPx - (p3.xPx - p1.xPx) / 6;
+      const cp2y = p2.yPx - (p3.yPx - p1.yPx) / 6;
+
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.xPx.toFixed(1)} ${p2.yPx.toFixed(1)}`;
+    }
+    return d;
   }
 
-  private renderLoadingState(message: string): void {
-    if (!this.mapHost || this.map) return;
+  private collectForwardCoords(): GeoCoord[] {
+    const merged: GeoCoord[] = [];
+    COMBAT_ROUTE_LEGS.forEach((leg, legIdx) => {
+      leg.forEach((pt, ptIdx) => {
+        if (legIdx > 0 && ptIdx === 0) return;
+        merged.push(pt);
+      });
+    });
+    return merged;
+  }
+
+  private buildPhotoMap(): void {
+    if (!this.mapHost) return;
     this.mapHost.textContent = '';
-    const box = document.createElement('div');
-    box.className = 'combat-map-status';
-    box.textContent = message;
-    this.mapHost.appendChild(box);
-  }
 
-  private ensureMapInitialized(): Promise<void> {
-    if (this.mapInitPromise) return this.mapInitPromise;
-    this.mapInitPromise = this.initGoogleMap();
-    return this.mapInitPromise;
-  }
+    const viewport = document.createElement('div');
+    viewport.className = 'photo-map-viewport';
 
-  private async initGoogleMap(): Promise<void> {
-    if (!this.mapHost) return;
+    const stage = document.createElement('div');
+    stage.className = 'photo-map-stage';
+    this.stageLayer = stage;
 
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
-    if (!apiKey) {
-      this.renderLoadingState(
-        'Карта маршрута временно недоступна: не задан ключ Google Maps API (VITE_GOOGLE_MAPS_API_KEY).'
+    // 1. Real NASA Blue Marble Satellite Map Photograph
+    const img = document.createElement('img');
+    img.src = ARCHIVE_PHOTOS.combatMap;
+    img.alt =
+      'Спутниковая физическая карта Евразии от Беларуси до Афганистана с маршрутом боевого пути Ивана Альховика';
+    img.className = 'photo-map-img';
+    img.referrerPolicy = 'no-referrer';
+    img.draggable = false;
+
+    // Subtle atmospheric vignette so markers and route pop cleanly over snow & desert
+    const vignette = document.createElement('div');
+    vignette.className = 'photo-map-vignette';
+    vignette.setAttribute('aria-hidden', 'true');
+
+    // 2. SVG Route & Cartographic Overlay synced 1:1 to photo aspect ratio (1740x960)
+    const svg = this.createSvgEl('svg', {
+      viewBox: `0 0 ${COMBAT_MAP_BOUNDS.width} ${COMBAT_MAP_BOUNDS.height}`,
+      class: 'photo-map-svg',
+      'aria-hidden': 'true',
+    });
+
+    const defs = this.createSvgEl('defs');
+
+    const routeGrad = this.createSvgEl('linearGradient', {
+      id: 'photoRouteGrad',
+      x1: '10%',
+      y1: '15%',
+      x2: '90%',
+      y2: '80%',
+    });
+    routeGrad.append(
+      this.createSvgEl('stop', {offset: '0%', 'stop-color': '#f2b857'}),
+      this.createSvgEl('stop', {offset: '55%', 'stop-color': '#e87924'}),
+      this.createSvgEl('stop', {offset: '100%', 'stop-color': '#e03e2d'})
+    );
+
+    const arrowMarker = this.createSvgEl('marker', {
+      id: 'routeArrowHead',
+      viewBox: '0 0 12 12',
+      refX: 9,
+      refY: 6,
+      markerWidth: 7,
+      markerHeight: 7,
+      orient: 'auto-start-reverse',
+    });
+    arrowMarker.appendChild(
+      this.createSvgEl('path', {
+        d: 'M 1 1 L 11 6 L 1 11 L 3.5 6 Z',
+        fill: '#f2b857',
+        stroke: '#0a0c10',
+        'stroke-width': 0.8,
+      })
+    );
+
+    defs.append(routeGrad, arrowMarker);
+    svg.appendChild(defs);
+
+    // Subtle geographic graticule (every 10° lon / 8° lat)
+    const grid = this.createSvgEl('g', {class: 'photo-map-grid'});
+    for (let lng = 30; lng <= 70; lng += 10) {
+      const pTop = this.project(COMBAT_MAP_BOUNDS.maxLat, lng);
+      const pBot = this.project(COMBAT_MAP_BOUNDS.minLat, lng);
+      grid.appendChild(
+        this.createSvgEl('line', {
+          x1: pTop.xPx,
+          y1: pTop.yPx,
+          x2: pBot.xPx,
+          y2: pBot.yPx,
+          stroke: 'rgba(255,255,255,0.12)',
+          'stroke-width': 1,
+          'stroke-dasharray': '4 8',
+        })
       );
-      return;
+    }
+    for (let lat = 36; lat <= 52; lat += 8) {
+      const pLeft = this.project(lat, COMBAT_MAP_BOUNDS.minLng);
+      const pRight = this.project(lat, COMBAT_MAP_BOUNDS.maxLng);
+      grid.appendChild(
+        this.createSvgEl('line', {
+          x1: pLeft.xPx,
+          y1: pLeft.yPx,
+          x2: pRight.xPx,
+          y2: pRight.yPx,
+          stroke: 'rgba(255,255,255,0.12)',
+          'stroke-width': 1,
+          'stroke-dasharray': '4 8',
+        })
+      );
+    }
+    svg.appendChild(grid);
+
+    // Geographic landmark inscriptions anchored to exact lat/lng on the satellite photo
+    const geoLabels: Array<{lat: number; lng: number; text: string; water?: boolean}> = [
+      {lat: 56.2, lng: 27.6, text: 'БЕЛАРУСЬ'},
+      {lat: 43.3, lng: 34.4, text: 'ЧЁРНОЕ МОРЕ', water: true},
+      {lat: 41.8, lng: 50.8, text: 'КАСПИЙСКОЕ МОРЕ', water: true},
+      {lat: 45.2, lng: 59.6, text: 'АРАЛ', water: true},
+      {lat: 53.6, lng: 51.5, text: 'МАРШ ЭШЕЛОНА · ~3 450 КМ'},
+      {lat: 33.4, lng: 64.8, text: 'АФГАНИСТАН'},
+      {lat: 36.2, lng: 72.8, text: 'ГИНДУКУШ'},
+    ];
+    for (const lbl of geoLabels) {
+      const pos = this.project(lbl.lat, lbl.lng);
+      const textEl = this.createSvgEl('text', {
+        x: pos.xPx,
+        y: pos.yPx,
+        'text-anchor': 'middle',
+        class: lbl.water ? 'photo-geo-label is-water' : 'photo-geo-label',
+      });
+      textEl.textContent = lbl.text;
+      svg.appendChild(textEl);
     }
 
-    try {
-      if (!mapsApiConfigured) {
-        setOptions({
-          key: apiKey,
-          v: 'weekly',
-          language: 'ru',
-          region: 'BY',
-        });
-        mapsApiConfigured = true;
-      }
+    // Forward route path (Narovlya -> Pechi -> Termez/Amu Darya -> Salang/Kabul)
+    const forwardCoords = this.collectForwardCoords();
+    const forwardD = this.buildSmoothPath(forwardCoords);
 
-      const [mapsLib, markerLib, coreLib] = await Promise.all([
-        importLibrary('maps') as Promise<google.maps.MapsLibrary>,
-        importLibrary('marker') as Promise<google.maps.MarkerLibrary>,
-        importLibrary('core') as Promise<google.maps.CoreLibrary>,
-      ]);
+    // Full preview dashed route
+    svg.appendChild(
+      this.createSvgEl('path', {
+        d: forwardD,
+        fill: 'none',
+        stroke: 'rgba(255, 255, 255, 0.36)',
+        'stroke-width': 3.2,
+        'stroke-dasharray': '10 10',
+      })
+    );
 
-      const {Map: GoogleMap, Polyline} = mapsLib;
-      const {AdvancedMarkerElement} = markerLib;
-      const {LatLngBounds, SymbolPath} = coreLib;
-      this.symbolPathForwardArrow = SymbolPath.FORWARD_CLOSED_ARROW;
+    // Dark contrast casing under active forward route
+    this.activeCasingPath = this.createSvgEl('path', {
+      d: forwardD,
+      fill: 'none',
+      stroke: 'rgba(10, 12, 16, 0.82)',
+      'stroke-width': 10,
+      'stroke-linecap': 'round',
+      class: 'photo-route-animated',
+    });
+    svg.appendChild(this.activeCasingPath);
 
-      // Clear loading placeholder before mounting map
-      this.mapHost.textContent = '';
+    // Active crimson-gold combat route
+    this.activeRoutePath = this.createSvgEl('path', {
+      d: forwardD,
+      fill: 'none',
+      stroke: 'url(#photoRouteGrad)',
+      'stroke-width': 5.5,
+      'stroke-linecap': 'round',
+      'marker-mid': 'url(#routeArrowHead)',
+      'marker-end': 'url(#routeArrowHead)',
+      class: 'photo-route-animated',
+    });
+    svg.appendChild(this.activeRoutePath);
 
-      this.map = new GoogleMap(this.mapHost, {
-        center: {lat: 45.2, lng: 48.5},
-        zoom: 4,
-        minZoom: 3,
-        maxZoom: 15,
-        mapId: 'DEMO_MAP_ID',
-        mapTypeId: 'roadmap',
-        mapTypeControl: true,
-        mapTypeControlOptions: {
-          mapTypeIds: ['roadmap', 'terrain', 'hybrid'],
-        },
-        streetViewControl: false,
-        fullscreenControl: true,
-        zoomControl: true,
-        gestureHandling: 'cooperative',
-        internalUsageAttributionIds: ['gmp_mcp_codeassist_v1_aistudio'],
+    // Return home arc (Afghanistan -> Narovlya)
+    const returnD = this.buildSmoothPath(RETURN_ROUTE_COORDS);
+    this.returnRoutePath = this.createSvgEl('path', {
+      d: returnD,
+      fill: 'none',
+      stroke: '#f5d07a',
+      'stroke-width': 4,
+      'stroke-dasharray': '13 9',
+      'stroke-linecap': 'round',
+      opacity: 0.36,
+      class: 'photo-return-route',
+    });
+    svg.appendChild(this.returnRoutePath);
+
+    // Animated pulse ring on active geographic point
+    const firstPt = this.project(COMBAT_MAP_STAGES[0].lat, COMBAT_MAP_STAGES[0].lng);
+    this.pulseRing = this.createSvgEl('circle', {
+      cx: firstPt.xPx,
+      cy: firstPt.yPx,
+      r: 22,
+      fill: 'rgba(201, 59, 43, 0.25)',
+      stroke: '#f2a43b',
+      'stroke-width': 2.5,
+      class: 'photo-map-pulse',
+    });
+    this.pulseDot = this.createSvgEl('circle', {
+      cx: firstPt.xPx,
+      cy: firstPt.yPx,
+      r: 7,
+      fill: '#ffffff',
+      stroke: '#c93b2b',
+      'stroke-width': 3,
+      class: 'photo-map-pulse-dot',
+    });
+    svg.append(this.pulseRing, this.pulseDot);
+
+    // 3. Clickable HTML Marker Pins Layer
+    const pinsLayer = document.createElement('div');
+    pinsLayer.className = 'photo-map-pins';
+
+    this.pinButtons = [];
+    // Per-stage pin placement direction so all 5 labels stay crisp & non-overlapping
+    const pinAlignClasses = [
+      'align-right', // 01 Narovlya
+      'align-right-top', // 02 Pechi (Borisov)
+      'align-left-top', // 03 Termez / Amu Darya
+      'align-left-bottom', // 04 Salang / Kabul
+      'align-bottom-offset', // 05 Narovlya Alley of Memory
+    ];
+
+    COMBAT_MAP_STAGES.forEach((stageData, idx) => {
+      const pos = this.project(stageData.lat, stageData.lng);
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = `photo-map-pin ${pinAlignClasses[idx] ?? 'align-right'}`;
+      pin.style.left = `${pos.xPct.toFixed(3)}%`;
+      pin.style.top = `${pos.yPct.toFixed(3)}%`;
+      pin.setAttribute('aria-label', `Этап ${stageData.step}: ${stageData.location}`);
+      pin.dataset.cursor = 'pin';
+
+      const dot = document.createElement('span');
+      dot.className = 'photo-pin-anchor';
+
+      const card = document.createElement('span');
+      card.className = 'photo-pin-card';
+
+      const stepEl = document.createElement('span');
+      stepEl.className = 'photo-pin-step mono-num';
+      stepEl.textContent = stageData.step;
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'photo-pin-label';
+      labelEl.textContent = stageData.shortLabel;
+
+      card.append(stepEl, labelEl);
+      pin.append(dot, card);
+
+      pin.addEventListener('click', () => {
+        this.stopTour();
+        this.selectStage(idx, {zoomCamera: true});
       });
 
-      // Compute bounds covering all historical route coordinates
-      const bounds = new LatLngBounds();
-      for (const stage of COMBAT_MAP_STAGES) {
-        bounds.extend({lat: stage.lat, lng: stage.lng});
-      }
-      for (const leg of COMBAT_ROUTE_LEGS) {
-        for (const pt of leg) {
-          bounds.extend(pt);
+      pinsLayer.appendChild(pin);
+      this.pinButtons.push(pin);
+    });
+
+    stage.append(img, vignette, svg, pinsLayer);
+    viewport.appendChild(stage);
+
+    // Small cartography attribution badge (NASA Blue Marble Public Domain)
+    const credit = document.createElement('div');
+    credit.className = 'photo-map-credit mono-num';
+    credit.textContent = 'Спутниковая съёмка NASA Blue Marble · 20°–78° в. д.';
+    viewport.appendChild(credit);
+
+    this.mapHost.appendChild(viewport);
+
+    // Measure SVG forward path length and compute cumulative leg fractions
+    if (this.activeRoutePath) {
+      this.routeTotalLength = Math.max(this.activeRoutePath.getTotalLength(), 1);
+      this.activeRoutePath.style.strokeDasharray = `${this.routeTotalLength}`;
+      this.activeCasingPath!.style.strokeDasharray = `${this.routeTotalLength}`;
+
+      // Approximate cumulative distances along legs 0, 1, 2
+      const legLengths = COMBAT_ROUTE_LEGS.map((leg) => {
+        let len = 0;
+        for (let i = 1; i < leg.length; i++) {
+          const a = this.project(leg[i - 1].lat, leg[i - 1].lng);
+          const b = this.project(leg[i].lat, leg[i].lng);
+          len += Math.hypot(b.xPx - a.xPx, b.yPx - a.yPx);
         }
-      }
-      this.routeBounds = bounds;
-
-      // 1. Full outbound preview route (subtle dashed line across all stages)
-      const fullForwardPath = this.collectForwardPath(COMBAT_ROUTE_LEGS.length);
-      this.ghostPolyline = new Polyline({
-        map: this.map,
-        path: fullForwardPath,
-        geodesic: true,
-        strokeColor: '#1f2937',
-        strokeOpacity: 0,
-        strokeWeight: 3,
-        zIndex: 1,
-        icons: [
-          {
-            icon: {
-              path: 'M 0,-1 0,1',
-              strokeOpacity: 0.45,
-              strokeColor: '#334155',
-              scale: 3,
-            },
-            offset: '0',
-            repeat: '14px',
-          },
-        ],
+        return len;
       });
-
-      // 2. Active outbound route dark casing for sharp readability over any map type
-      this.activeCasingPolyline = new Polyline({
-        map: this.map,
-        path: [],
-        geodesic: true,
-        strokeColor: '#11151d',
-        strokeOpacity: 0.82,
-        strokeWeight: 7,
-        zIndex: 3,
-      });
-
-      // 3. Active progressive combat route (guards crimson with bronze-gold directional arrows)
-      this.activePolyline = new Polyline({
-        map: this.map,
-        path: [],
-        geodesic: true,
-        strokeColor: '#c93b2b',
-        strokeOpacity: 0.96,
-        strokeWeight: 4,
-        zIndex: 4,
-        icons: [
-          {
-            icon: {
-              path: this.symbolPathForwardArrow,
-              scale: 3.4,
-              strokeColor: '#11151d',
-              strokeWeight: 1.2,
-              fillColor: '#f2a43b',
-              fillOpacity: 1,
-            },
-            offset: '18%',
-            repeat: '110px',
-          },
-        ],
-      });
-
-      // 4. Return arc back to Narovlya (bronze-gold dashed route)
-      this.returnPolyline = new Polyline({
-        map: this.map,
-        path: RETURN_ROUTE_COORDS,
-        geodesic: true,
-        strokeColor: '#b4690e',
-        strokeOpacity: 0,
-        strokeWeight: 3,
-        zIndex: 2,
-        icons: [
-          {
-            icon: {
-              path: 'M 0,-1 0,1',
-              strokeOpacity: 0.42,
-              strokeColor: '#b4690e',
-              scale: 3.2,
-            },
-            offset: '0',
-            repeat: '16px',
-          },
-        ],
-      });
-
-      // 5. Interactive custom numbered AdvancedMarkerElement pins for all 5 stages
-      this.markers = [];
-      this.pinElements = [];
-      COMBAT_MAP_STAGES.forEach((stage, index) => {
-        const pinEl = this.createPinElement(stage);
-        const marker = new AdvancedMarkerElement({
-          map: this.map,
-          position: {lat: stage.lat, lng: stage.lng},
-          title: `Этап ${stage.step}: ${stage.location}`,
-          zIndex: 20 + index,
-        });
-        marker.append(pinEl);
-
-        // Plain 'click' listener for reliable compatibility on v='weekly'
-        marker.addListener('click', () => {
-          this.stopTour();
-          this.selectStage(index, {focusCamera: true});
-        });
-
-        pinEl.addEventListener('keydown', (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            this.stopTour();
-            this.selectStage(index, {focusCamera: true});
-          }
-        });
-
-        this.markers.push(marker);
-        this.pinElements.push(pinEl);
-      });
-
-      // Sync visual route/marker highlight with current activeIndex
-      this.updateMapVisuals(this.activeIndex, {
-        focusCamera: this.hasInteracted,
-        fitAll: !this.hasInteracted,
-      });
-    } catch (error) {
-      console.error('Failed to initialize Google Map:', error);
-      this.renderLoadingState(
-        'Не удалось загрузить интерактивную карту. Проверьте подключение к сети или квоту Google Maps.'
+      const sum = Math.max(
+        legLengths.reduce((acc, v) => acc + v, 0),
+        1
       );
+      this.stagePathFractions = [
+        0,
+        legLengths[0] / sum,
+        (legLengths[0] + legLengths[1]) / sum,
+        1,
+      ];
     }
-  }
-
-  private createPinElement(stage: CombatMapStage): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'gmap-stage-pin';
-    btn.setAttribute('aria-label', `Этап ${stage.step}: ${stage.location}`);
-
-    const badge = document.createElement('span');
-    badge.className = 'gmap-pin-step mono-num';
-    badge.textContent = stage.step;
-
-    const label = document.createElement('span');
-    label.className = 'gmap-pin-label';
-    label.textContent = stage.shortLabel;
-
-    btn.append(badge, label);
-    return btn;
-  }
-
-  private collectForwardPath(legsCount: number): GeoCoord[] {
-    const pts: GeoCoord[] = [];
-    const clamped = Math.max(0, Math.min(legsCount, COMBAT_ROUTE_LEGS.length));
-    for (let i = 0; i < clamped; i++) {
-      const leg = COMBAT_ROUTE_LEGS[i];
-      for (let j = 0; j < leg.length; j++) {
-        // Avoid duplicating junction vertex between consecutive legs
-        if (i > 0 && j === 0) continue;
-        pts.push(leg[j]);
-      }
-    }
-    return pts;
   }
 
   private buildTimelineControls(): void {
@@ -340,7 +435,7 @@ export class CombatMapController {
       btn.append(num, name);
       btn.addEventListener('click', () => {
         this.stopTour();
-        this.selectStage(idx, {focusCamera: true});
+        this.selectStage(idx, {zoomCamera: true});
       });
 
       this.timelineHost?.appendChild(btn);
@@ -350,23 +445,21 @@ export class CombatMapController {
   private bindControls(): void {
     this.overviewBtn?.addEventListener('click', () => {
       this.stopTour();
-      void this.ensureMapInitialized().then(() => {
-        this.fitFullRoute();
-      });
+      this.resetOverview();
     });
 
     this.prevBtn?.addEventListener('click', () => {
       this.stopTour();
       this.selectStage(
         (this.activeIndex - 1 + COMBAT_MAP_STAGES.length) % COMBAT_MAP_STAGES.length,
-        {focusCamera: true}
+        {zoomCamera: true}
       );
     });
 
     this.nextBtn?.addEventListener('click', () => {
       this.stopTour();
       this.selectStage((this.activeIndex + 1) % COMBAT_MAP_STAGES.length, {
-        focusCamera: true,
+        zoomCamera: true,
       });
     });
 
@@ -379,29 +472,46 @@ export class CombatMapController {
     });
   }
 
-  private fitFullRoute(): void {
-    if (!this.map || !this.routeBounds) return;
-    this.map.fitBounds(this.routeBounds, {
-      top: 56,
-      right: 56,
-      bottom: 56,
-      left: 56,
-    });
+  private resetOverview(): void {
+    this.zoomedIn = false;
+    if (this.stageLayer) {
+      this.stageLayer.style.transform = 'translate3d(0%, 0%, 0) scale(1)';
+    }
+    this.overviewBtn?.classList.add('is-active');
+  }
+
+  private focusCameraOnStage(stage: CombatMapStage): void {
+    if (!this.stageLayer) return;
+    this.zoomedIn = true;
+    this.overviewBtn?.classList.remove('is-active');
+
+    const pos = this.project(stage.lat, stage.lng);
+    const scale = 1.55;
+    // Clamp pan so the zoomed photo never reveals empty margins outside its frame
+    const maxShift = ((scale - 1) / (2 * scale)) * 100;
+    const rawTx = 50 - pos.xPct;
+    const rawTy = 50 - pos.yPct;
+    const tx = Math.max(-maxShift, Math.min(maxShift, rawTx));
+    const ty = Math.max(-maxShift, Math.min(maxShift, rawTy));
+
+    this.stageLayer.style.transform = `scale(${scale}) translate3d(${tx.toFixed(2)}%, ${ty.toFixed(2)}%, 0)`;
   }
 
   public selectStage(
     index: number,
-    options: {focusCamera?: boolean} = {focusCamera: true}
+    options: {zoomCamera?: boolean} = {zoomCamera: true}
   ): void {
     const safeIdx =
       ((index % COMBAT_MAP_STAGES.length) + COMBAT_MAP_STAGES.length) %
       COMBAT_MAP_STAGES.length;
     this.activeIndex = safeIdx;
-    if (options.focusCamera) {
-      this.hasInteracted = true;
-    }
-
     const stage = COMBAT_MAP_STAGES[safeIdx];
+
+    // Update marker pin active & visited classes
+    this.pinButtons.forEach((btn, idx) => {
+      btn.classList.toggle('is-active', idx === safeIdx);
+      btn.classList.toggle('is-visited', idx < safeIdx);
+    });
 
     // Update timeline tab buttons
     this.timelineHost
@@ -411,88 +521,41 @@ export class CombatMapController {
         btn.setAttribute('aria-pressed', String(idx === safeIdx));
       });
 
+    // Animate progressive combat route line
+    if (this.activeRoutePath && this.activeCasingPath) {
+      // On initial un-zoomed overview show the complete route clearly; when stepping through stages animate progressively
+      const frac =
+        !options.zoomCamera && !this.zoomedIn && safeIdx === 0
+          ? 1
+          : safeIdx >= 4
+            ? 1
+            : (this.stagePathFractions[safeIdx] ?? 0);
+      const offset = this.routeTotalLength * (1 - frac);
+      this.activeRoutePath.style.strokeDashoffset = `${offset.toFixed(1)}`;
+      this.activeCasingPath.style.strokeDashoffset = `${offset.toFixed(1)}`;
+    }
+
+    // Highlight return arc when Stage 05 is active
+    if (this.returnRoutePath) {
+      this.returnRoutePath.setAttribute('opacity', safeIdx === 4 ? '0.96' : '0.36');
+    }
+
+    // Move pulsing coordinate ring
+    const pos = this.project(stage.lat, stage.lng);
+    if (this.pulseRing && this.pulseDot) {
+      this.pulseRing.setAttribute('cx', pos.xPx.toFixed(1));
+      this.pulseRing.setAttribute('cy', pos.yPx.toFixed(1));
+      this.pulseDot.setAttribute('cx', pos.xPx.toFixed(1));
+      this.pulseDot.setAttribute('cy', pos.yPx.toFixed(1));
+    }
+
+    if (options.zoomCamera) {
+      this.focusCameraOnStage(stage);
+    } else {
+      this.resetOverview();
+    }
+
     this.renderDossier(stage);
-
-    if (this.map) {
-      this.updateMapVisuals(safeIdx, {
-        focusCamera: Boolean(options.focusCamera),
-        fitAll: false,
-      });
-    } else if (options.focusCamera) {
-      void this.ensureMapInitialized();
-    }
-  }
-
-  private updateMapVisuals(
-    stageIdx: number,
-    camera: {focusCamera: boolean; fitAll: boolean}
-  ): void {
-    if (!this.map) return;
-    const stage = COMBAT_MAP_STAGES[stageIdx];
-
-    // Update marker states and z-index layering
-    this.pinElements.forEach((el, idx) => {
-      el.classList.toggle('is-active', idx === stageIdx);
-      el.classList.toggle('is-visited', idx < stageIdx);
-      const marker = this.markers[idx];
-      if (marker) {
-        marker.zIndex = idx === stageIdx ? 120 : 20 + idx;
-      }
-    });
-
-    // Update active forward route progression:
-    // Stage 0 shows full overview line softly on initial load, or highlights start;
-    // Stages 1..4 progressively draw legs 0..stageIdx (Stage 4 shows full forward + highlighted return).
-    const activeLegs =
-      !this.hasInteracted && stageIdx === 0
-        ? COMBAT_ROUTE_LEGS.length
-        : Math.min(stageIdx, COMBAT_ROUTE_LEGS.length);
-    const activePath = this.collectForwardPath(activeLegs);
-    this.activeCasingPolyline?.setPath(activePath);
-    this.activePolyline?.setPath(activePath);
-
-    // Highlight return arc when Stage 05 (Возвращение) is selected
-    if (this.returnPolyline) {
-      const isReturn = stageIdx === COMBAT_MAP_STAGES.length - 1;
-      this.returnPolyline.setOptions({
-        zIndex: isReturn ? 5 : 2,
-        icons: [
-          {
-            icon: {
-              path: 'M 0,-1 0,1',
-              strokeOpacity: isReturn ? 0.96 : 0.36,
-              strokeColor: isReturn ? '#d98a2b' : '#b4690e',
-              scale: isReturn ? 3.8 : 2.8,
-            },
-            offset: '0',
-            repeat: '15px',
-          },
-          ...(isReturn && this.symbolPathForwardArrow !== null
-            ? [
-                {
-                  icon: {
-                    path: this.symbolPathForwardArrow,
-                    scale: 3.3,
-                    strokeColor: '#11151d',
-                    strokeWeight: 1.1,
-                    fillColor: '#f2a43b',
-                    fillOpacity: 1,
-                  },
-                  offset: '50%',
-                  repeat: '130px',
-                },
-              ]
-            : []),
-        ],
-      });
-    }
-
-    if (camera.fitAll) {
-      this.fitFullRoute();
-    } else if (camera.focusCamera) {
-      this.map.panTo({lat: stage.lat, lng: stage.lng});
-      this.map.setZoom(stage.zoom);
-    }
   }
 
   private renderDossier(stage: CombatMapStage): void {
@@ -565,16 +628,16 @@ export class CombatMapController {
       this.tourBtn.textContent = 'Остановить маршрут';
       this.tourBtn.classList.add('is-playing');
     }
-    this.selectStage(0, {focusCamera: true});
+    this.selectStage(0, {zoomCamera: true});
     this.tourTimer = window.setInterval(() => {
       const next = this.activeIndex + 1;
       if (next >= COMBAT_MAP_STAGES.length) {
         this.stopTour();
-        this.fitFullRoute();
+        this.resetOverview();
         return;
       }
-      this.selectStage(next, {focusCamera: true});
-    }, 3600);
+      this.selectStage(next, {zoomCamera: true});
+    }, 3400);
   }
 
   private stopTour(): void {
@@ -591,17 +654,5 @@ export class CombatMapController {
 
   public dispose(): void {
     this.stopTour();
-    this.observer?.disconnect();
-    this.observer = null;
-    this.ghostPolyline?.setMap(null);
-    this.activeCasingPolyline?.setMap(null);
-    this.activePolyline?.setMap(null);
-    this.returnPolyline?.setMap(null);
-    for (const marker of this.markers) {
-      marker.map = null;
-    }
-    this.markers = [];
-    this.pinElements = [];
-    this.map = null;
   }
 }

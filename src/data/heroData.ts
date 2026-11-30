@@ -5,6 +5,16 @@ export const ARCHIVE_PHOTOS = {
   vdv: '/archive/bmd1_vdv_afghanistan.jpg',
   onWatch: '/archive/rian_on_watch.jpg',
   memorial: '/archive/belarus_memorial_island.jpg',
+  combatMap: '/archive/combat_route_map.jpg',
+} as const;
+
+export const COMBAT_MAP_BOUNDS = {
+  minLng: 20,
+  maxLng: 78,
+  minLat: 28,
+  maxLat: 60,
+  width: 1740,
+  height: 960,
 } as const;
 
 export interface HeroHighlight {
