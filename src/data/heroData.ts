@@ -6,7 +6,7 @@ export const ARCHIVE_PHOTOS = {
   onWatch: '/archive/rian_on_watch.jpg',
   memorial: '/archive/belarus_memorial_island.jpg',
   combatMap: '/archive/combat_route_map.jpg',
-  alkhovikPortrait: '/assets/aistudio/8a69c522-48fa-40f4-afe2-3fbac5b786ce_4a0a6f90.webp',
+  alkhovikPortrait: '/assets/aistudio/Gemini_Generated_Image_vgr4m2vgr4m2vgr4_19943a69.jpg',
   alkhovikExhibition: '/archive/alkhovik_exhibition.jpg',
   alkhovikStudents: '/archive/alkhovik_meeting_students.jpg',
   alkhovikStage: '/archive/alkhovik_meeting_stage.jpg',
