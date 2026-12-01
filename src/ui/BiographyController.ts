@@ -1,4 +1,5 @@
 import {
+  ARCHIVE_PHOTOS,
   BIO_CHAPTERS,
   CHRONICLE_CARDS,
   CONTEST_REPORT_SPEECH,
@@ -9,12 +10,11 @@ import {
 } from '../data/heroData.ts';
 import type {ModalController} from './ModalController.ts';
 
-const VETERAN_PHOTO_STORAGE_KEY = 'narovlya_alkhovik_personal_photo_v1';
-
 /**
- * Renders the hero highlights, biographical dossier with personal archival photo
- * upload slot, 5-chapter biography reader, 6 photo chronicle cards, interactive
- * T-62 & combat-path photo archive gallery, and Narovlya veterans roster.
+ * Renders the hero highlights, biographical dossier with fixed veteran portrait
+ * + lightbox inspect, 5-chapter biography reader, 6 photo chronicle cards,
+ * interactive photo archive gallery, Narovlya veterans roster, and live
+ * cursor-tracking specular glare / 3D micro-tilt across photo surfaces.
  */
 export class BiographyController {
   private readonly modal: ModalController;
@@ -25,13 +25,14 @@ export class BiographyController {
     this.modal = modal;
     this.renderHeroHighlights();
     this.renderDossierSpecs();
-    this.initPersonalPhotoSlot();
+    this.initVeteranPortraitInspect();
     this.renderBioChapterTabs();
     this.renderActiveBioChapter();
     this.renderChronicleCards();
     this.initPhotoArchive();
     this.renderVeteransRoster();
     this.bindReportSpeechButton();
+    this.initPhotoGlareEffects();
   }
 
   private renderHeroHighlights(): void {
@@ -84,67 +85,24 @@ export class BiographyController {
   }
 
   /**
-   * Lets the student attach a genuine personal archival photo of Ivan Alkhovik
-   * (from the school museum or family archive) with localStorage persistence.
+   * Opens the fixed portrait photograph of Ivan Kalistratovich Alkhovik in the
+   * editorial lightbox modal on click.
    */
-  private initPersonalPhotoSlot(): void {
-    const input = document.getElementById('veteran-photo-input') as HTMLInputElement | null;
-    const uploadBtn = document.getElementById('btn-upload-veteran-photo');
-    const clearBtn = document.getElementById('btn-clear-veteran-photo');
-    const previewImg = document.getElementById(
-      'veteran-photo-img'
-    ) as HTMLImageElement | null;
-    const emptyState = document.getElementById('veteran-photo-empty');
-
-    const applyPhoto = (dataUrl: string | null) => {
-      if (!previewImg || !emptyState || !clearBtn) return;
-      if (dataUrl) {
-        previewImg.src = dataUrl;
-        previewImg.hidden = false;
-        emptyState.hidden = true;
-        clearBtn.hidden = false;
-      } else {
-        previewImg.removeAttribute('src');
-        previewImg.hidden = true;
-        emptyState.hidden = false;
-        clearBtn.hidden = true;
-      }
-    };
-
-    try {
-      const saved = window.localStorage.getItem(VETERAN_PHOTO_STORAGE_KEY);
-      if (saved) applyPhoto(saved);
-    } catch {
-      // Ignore storage errors in restricted environments
-    }
-
-    uploadBtn?.addEventListener('click', () => input?.click());
-
-    input?.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = typeof reader.result === 'string' ? reader.result : null;
-        if (!result) return;
-        applyPhoto(result);
-        try {
-          window.localStorage.setItem(VETERAN_PHOTO_STORAGE_KEY, result);
-        } catch {
-          // Ignore quota exceeded on large files
-        }
-      };
-      reader.readAsDataURL(file);
-      input.value = '';
-    });
-
-    clearBtn?.addEventListener('click', () => {
-      applyPhoto(null);
-      try {
-        window.localStorage.removeItem(VETERAN_PHOTO_STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
+  private initVeteranPortraitInspect(): void {
+    const frame = document.getElementById('veteran-photo-frame');
+    frame?.addEventListener('click', () => {
+      this.modal.open({
+        meta: 'Портрет героя · г. Наровля, февраль 2026 г.',
+        title: 'Альховик Иван Калистратович',
+        lead: 'Воин-интернационалист, механик-водитель среднего танка Т-62 (Афганистан, 1979–1981).',
+        image: ARCHIVE_PHOTOS.alkhovikPortrait,
+        imageAlt:
+          'Воин-интернационалист Иван Калистратович Альховик на памятной встрече с учащимися Наровли',
+        paragraphs: [
+          'Иван Калистратович Альховик в форме с боевыми и юбилейными наградами рядом с тематической экспозицией «Афганский альбом» и учащимися «Школы мира» в Наровле.',
+          'В преддверии Дня памяти воинов-интернационалистов ветеран встретился с молодёжью, рассказал о переправе через Амударью, службе в интернациональном танковом экипаже и ответил на вопросы ребят.',
+        ],
+      });
     });
   }
 
@@ -236,12 +194,18 @@ export class BiographyController {
 
       if (item.image) {
         const media = document.createElement('div');
-        media.className = 'chronicle-card-media';
+        media.className = 'chronicle-card-media photo-fx-surface';
         const img = document.createElement('img');
         img.src = item.image;
         img.alt = item.imageAlt || item.title;
         img.referrerPolicy = 'no-referrer';
-        media.appendChild(img);
+        const glare = document.createElement('span');
+        glare.className = 'photo-glare-layer';
+        glare.setAttribute('aria-hidden', 'true');
+        const sheen = document.createElement('span');
+        sheen.className = 'photo-sheen-layer';
+        sheen.setAttribute('aria-hidden', 'true');
+        media.append(img, glare, sheen);
         card.appendChild(media);
       }
 
@@ -383,7 +347,8 @@ export class BiographyController {
       imgEl.src = item.image;
       imgEl.alt = item.imageAlt;
     }
-    if (codeEl) codeEl.textContent = `КАДР ${item.index} / 0${PHOTO_ARCHIVE_ITEMS.length} · ${item.period.toUpperCase()}`;
+    const totalLabel = String(PHOTO_ARCHIVE_ITEMS.length).padStart(2, '0');
+    if (codeEl) codeEl.textContent = `КАДР ${item.index} / ${totalLabel} · ${item.period.toUpperCase()}`;
     if (periodEl) periodEl.textContent = item.period;
     if (titleEl) titleEl.textContent = item.title;
     if (specEl) specEl.textContent = item.spec;
@@ -438,5 +403,49 @@ export class BiographyController {
 
     document.getElementById('btn-open-report')?.addEventListener('click', openSpeech);
     document.getElementById('btn-footer-report')?.addEventListener('click', openSpeech);
+  }
+
+  /**
+   * Attaches live cursor-tracking specular highlights, subtle image parallax,
+   * and gentle 3D glass tilt to every interactive photograph surface.
+   */
+  private initPhotoGlareEffects(): void {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const surfaces = document.querySelectorAll<HTMLElement>('.photo-fx-surface');
+
+    surfaces.forEach((surface) => {
+      const enableTilt = surface.id === 'veteran-photo-frame';
+
+      surface.addEventListener('pointermove', (e: PointerEvent) => {
+        const rect = surface.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        const cx = nx - 0.5;
+        const cy = ny - 0.5;
+
+        surface.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
+        surface.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+        surface.style.setProperty('--px', `${(-cx * 12).toFixed(1)}px`);
+        surface.style.setProperty('--py', `${(-cy * 10).toFixed(1)}px`);
+
+        if (enableTilt && !reducedMotion) {
+          surface.style.setProperty('--rx', `${(-cy * 5.5).toFixed(2)}deg`);
+          surface.style.setProperty('--ry', `${(cx * 6.5).toFixed(2)}deg`);
+        }
+      });
+
+      surface.addEventListener('pointerleave', () => {
+        surface.style.setProperty('--gx', '50%');
+        surface.style.setProperty('--gy', '50%');
+        surface.style.setProperty('--px', '0px');
+        surface.style.setProperty('--py', '0px');
+        if (enableTilt) {
+          surface.style.setProperty('--rx', '0deg');
+          surface.style.setProperty('--ry', '0deg');
+        }
+      });
+    });
   }
 }

@@ -6,12 +6,12 @@
     <title>У каждого времени свои герои — Иван Альховик</title>
     <meta
       name="description"
-      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистрановича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
+      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистратовича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
     />
     <meta property="og:title" content="У каждого времени свои герои — Иван Альховик" />
     <meta
       property="og:description"
-      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистрановича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
+      content="Интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста Ивана Калистратовича Альховика. ГУО «Средняя школа №2 г. Наровли имени И.М. Шаврея»."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -127,13 +127,13 @@
             <div class="hero-lead-col">
               <p class="hero-lead">
                 Интерактивный плакат и тематический доклад к конкурсу «У каждого времени свои герои».
-                История уроженца Наровлянщины Ивана Калистрановича Альховика — механика-водителя
+                История уроженца Наровлянщины Ивана Калистратовича Альховика — механика-водителя
                 среднего танка Т-62, переправившегося через Амударью в первой волне ввода войск в
                 Афганистан.
               </p>
               <div class="hero-cta-row">
                 <a href="#combat-map" class="btn-primary" data-cursor="hover">Карта боевого пути</a>
-                <a href="#photo-archive" class="btn-outline" data-cursor="hover">Фотохроника Т-62</a>
+                <a href="#photo-archive" class="btn-outline" data-cursor="hover">Фотохроника</a>
                 <button type="button" id="btn-open-report" class="btn-outline" data-cursor="hover">
                   Текст доклада
                 </button>
@@ -141,7 +141,7 @@
               <div class="hero-source-note">
                 <span class="hero-source-label">Исторические материалы:</span>
                 <a
-                  href="https://narovlya.by/"
+                  href="https://narovlya.by/novosti/afgan-tyazhelyj-gruz-vospominanij/"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="hero-source-link"
@@ -185,47 +185,32 @@
                 <div class="dossier-number mono-num">Т-62</div>
                 <div>
                   <div class="dossier-role">Механик-водитель · 1979–1981</div>
-                  <h3 class="dossier-name">Альховик Иван Калистранович</h3>
+                  <h3 class="dossier-name">Альховик Иван Калистратович</h3>
                 </div>
               </div>
 
               <div class="veteran-photo-slot">
-                <div class="veteran-photo-frame">
+                <button
+                  type="button"
+                  id="veteran-photo-frame"
+                  class="veteran-photo-frame photo-fx-surface"
+                  data-cursor="inspect"
+                  aria-label="Увеличить фотографию Ивана Калистратовича Альховика"
+                >
                   <img
                     id="veteran-photo-img"
                     class="veteran-photo-img"
-                    alt="Личная архивная фотография Ивана Калистрановича Альховика"
+                    src="/assets/aistudio/8a69c522-48fa-40f4-afe2-3fbac5b786ce_4a0a6f90.webp"
+                    alt="Воин-интернационалист Иван Калистратович Альховик на встрече с молодёжью Наровли"
                     referrerpolicy="no-referrer"
-                    hidden
                   />
-                  <div id="veteran-photo-empty" class="veteran-photo-empty">
-                    <span class="veteran-photo-kicker mono-num">Личный фотоархив ветерана</span>
-                    <p class="veteran-photo-hint">
-                      В открытых интернет-источниках портрет И. К. Альховика не опубликован.
-                      Вы можете добавить подлинное фото из школьного музея или семейного альбома.
-                    </p>
-                  </div>
-                </div>
-                <div class="veteran-photo-actions">
-                  <input type="file" id="veteran-photo-input" accept="image/*" hidden />
-                  <button
-                    type="button"
-                    id="btn-upload-veteran-photo"
-                    class="btn-outline btn-compact"
-                    data-cursor="hover"
-                  >
-                    Добавить фото героя
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-clear-veteran-photo"
-                    class="btn-outline btn-compact"
-                    data-cursor="hover"
-                    hidden
-                  >
-                    Убрать фото
-                  </button>
-                </div>
+                  <span class="photo-glare-layer" aria-hidden="true"></span>
+                  <span class="photo-sheen-layer" aria-hidden="true"></span>
+                  <span class="veteran-photo-badge mono-num" aria-hidden="true">Увеличить ↗</span>
+                </button>
+                <p id="veteran-photo-caption" class="veteran-photo-caption">
+                  Иван Калистратович Альховик на памятной встрече с учащимися в Наровле · февраль 2026 г.
+                </p>
               </div>
 
               <div id="dossier-cards-host" class="dossier-cards"></div>
@@ -318,9 +303,9 @@
                 <span class="mask-clip"><span class="mask-inner">Танк Т-62 и кадры боевого пути</span></span>
               </h2>
               <p class="section-subtitle">
-                Подлинные архивные фотографии из открытых источников (Wikimedia Commons, фотоархив
-                РИА Новости): средний танк Т-62, рубеж Амударьи, горные колонны, десантники и память
-                Беларуси о воинах-интернационалистах.
+                Подлинные снимки Ивана Калистратовича Альховика с памятных встреч в Наровле
+                (narovlya.by, февраль 2026 г.) и исторические кадры из открытых архивов: танк Т-62,
+                рубеж Амударьи, горные колонны и боевое братство десантников.
               </p>
             </div>
             <div class="map-header-actions">
@@ -341,7 +326,7 @@
               <button
                 type="button"
                 id="photo-stage-frame"
-                class="photo-stage-frame"
+                class="photo-stage-frame photo-fx-surface"
                 data-cursor="inspect"
                 aria-label="Открыть фотографию в увеличенном виде"
               >
@@ -351,11 +336,13 @@
                   alt="Архивный снимок среднего танка Т-62 в Афганистане"
                   referrerpolicy="no-referrer"
                 />
+                <span class="photo-glare-layer" aria-hidden="true"></span>
+                <span class="photo-sheen-layer" aria-hidden="true"></span>
                 <span class="photo-stage-hint mono-num">Нажмите на кадр для увеличения ↗</span>
               </button>
               <div class="photo-viewport-footer">
-                <span class="drag-hint">Листайте фотохронику или выберите архивный кадр справа</span>
-                <span id="photo-plate-code" class="mono-num photo-plate-code">КАДР 01 / 06 · АРХИВ</span>
+                <span class="drag-hint">Листайте фотохронику или выберите кадр справа</span>
+                <span id="photo-plate-code" class="mono-num photo-plate-code">КАДР 01 / 08 · АРХИВ</span>
               </div>
             </div>
 
@@ -381,13 +368,14 @@
         <div class="container">
           <div class="section-header">
             <div>
-              <div class="section-kicker">04 · Наровлянский район · 65 земляков в строю памяти</div>
+              <div class="section-kicker">04 · Наровлянский район · 65 земляков · 10 ветеранов в строю</div>
               <h2 class="section-title">
                 <span class="mask-clip"><span class="mask-inner">Аллея воинов-интернационалистов</span></span>
               </h2>
               <p class="section-subtitle">
-                Вместе с Иваном Калистрановичем Альховиком наша школа хранит память о воинах-земляках
-                Наровлянщины, с честью выполнивших интернациональный долг в Афганистане.
+                15 февраля 2024 года на улице Ленина в Наровле открыта Аллея воинов-интернационалистов.
+                Вместе с Иваном Калистратовичем Альховиком наша школа хранит память обо всех земляках,
+                с честью исполнивших долг в Афганистане.
               </p>
             </div>
             <div class="map-header-actions">
@@ -417,7 +405,7 @@
               <h3 class="footer-brand-title">У каждого времени свои герои</h3>
               <p class="footer-brand-desc">
                 Конкурсный интерактивный плакат и тематический доклад о боевом пути воина-интернационалиста
-                Ивана Калистрановича Альховика.
+                Ивана Калистратовича Альховика.
               </p>
             </div>
           </div>
@@ -430,18 +418,42 @@
           </div>
 
           <div class="footer-socials">
-            <h4 class="footer-col-title">Разделы и источники</h4>
-            <a href="#biography" class="footer-social-link" data-cursor="hover">Биография и хроника →</a>
-            <a href="#combat-map" class="footer-social-link" data-cursor="hover">Интерактивная карта пути →</a>
-            <a href="#photo-archive" class="footer-social-link" data-cursor="hover">Фотохроника и танк Т-62 →</a>
+            <h4 class="footer-col-title">Источники «Прыпяцкая праўда»</h4>
             <a
-              href="https://narovlya.by/"
+              href="https://narovlya.by/novosti/afgan-tyazhelyj-gruz-vospominanij/"
               target="_blank"
               rel="noopener noreferrer"
               class="footer-social-link"
               data-cursor="hover"
             >
-              Газета «Прыпяцкая праўда» (narovlya.by) ↗
+              Афган. Тяжелый груз воспоминаний… ↗
+            </a>
+            <a
+              href="https://narovlya.by/novosti/obschestvo/v-narovle-otkryli-alleyu-voinov-internatsionalistov/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-social-link"
+              data-cursor="hover"
+            >
+              Открытие Аллеи воинов-интернационалистов ↗
+            </a>
+            <a
+              href="https://narovlya.by/novosti/obschestvo/gimnazisty-narovli-vstretilis-s-voinom-afgantsem/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-social-link"
+              data-cursor="hover"
+            >
+              Гимназисты Наровли встретились с воином-афганцем ↗
+            </a>
+            <a
+              href="https://narovlya.by/novosti/obschestvo/i-v-pamyati-naveki-zhivet-afganistan/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-social-link"
+              data-cursor="hover"
+            >
+              И в памяти навеки живет Афганистан… ↗
             </a>
           </div>
         </div>

@@ -1022,31 +1022,53 @@ button {
   margin-bottom: 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  perspective: 900px;
 }
 
 .veteran-photo-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  background: rgba(8, 10, 14, 0.84);
+  aspect-ratio: 5 / 4;
+  padding: 0;
+  background: rgba(8, 10, 14, 0.9);
   border: 1px solid var(--border);
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  text-align: left;
+  cursor: pointer;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s var(--ease-editorial),
+    border-color 0.3s ease,
+    box-shadow 0.4s ease;
+}
+
+.veteran-photo-frame:hover,
+.veteran-photo-frame:focus-visible {
+  border-color: var(--accent);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.56),
+    0 0 28px rgba(217, 138, 43, 0.24),
+    inset 0 0 22px rgba(242, 169, 75, 0.14);
 }
 
 .veteran-photo-frame::before,
 .veteran-photo-frame::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-color: var(--accent);
   border-style: solid;
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
+  transition:
+    width 0.32s var(--ease-editorial),
+    height 0.32s var(--ease-editorial),
+    border-color 0.28s ease,
+    filter 0.3s ease;
 }
 
 .veteran-photo-frame::before {
@@ -1061,54 +1083,137 @@ button {
   border-width: 0 1.5px 1.5px 0;
 }
 
+.veteran-photo-frame:hover::before,
+.veteran-photo-frame:hover::after {
+  width: 24px;
+  height: 24px;
+  border-color: var(--accent-hover);
+  filter: drop-shadow(0 0 6px rgba(242, 169, 75, 0.75));
+}
+
 .veteran-photo-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 14%;
   display: block;
+  filter: contrast(1.03) saturate(0.96);
+  transform: scale(1.01);
+  transition:
+    transform 0.65s var(--ease-editorial),
+    filter 0.42s ease;
 }
 
-.veteran-photo-img[hidden] {
-  display: none;
+.veteran-photo-frame:hover .veteran-photo-img,
+.veteran-photo-frame:focus-visible .veteran-photo-img {
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.085);
+  filter: contrast(1.08) saturate(1.06) brightness(1.05);
 }
 
-.veteran-photo-empty {
-  padding: 20px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.veteran-photo-empty[hidden] {
-  display: none;
-}
-
-.veteran-photo-kicker {
-  font-size: 0.74rem;
-  letter-spacing: 0.12em;
+.veteran-photo-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 5px 10px;
+  background: rgba(10, 12, 16, 0.82);
+  border: 1px solid var(--border-strong);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--ink-secondary);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.32s var(--ease-editorial),
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.veteran-photo-frame:hover .veteran-photo-badge,
+.veteran-photo-frame:focus-visible .veteran-photo-badge {
+  opacity: 1;
+  transform: translateY(0);
+  border-color: var(--accent);
   color: var(--accent-hover);
 }
 
-.veteran-photo-hint {
+/* Interactive cursor-tracking glare & diagonal metallic sheen across photo frames */
+.photo-glare-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      260px circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(255, 238, 200, 0.32) 0%,
+      rgba(242, 169, 75, 0.14) 36%,
+      rgba(217, 138, 43, 0.04) 58%,
+      transparent 76%
+    );
+  mix-blend-mode: screen;
+  transition: opacity 0.32s ease;
+}
+
+.photo-sheen-layer {
+  position: absolute;
+  top: -20%;
+  left: -90%;
+  width: 62%;
+  height: 140%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 240, 210, 0.05) 34%,
+    rgba(255, 232, 185, 0.34) 50%,
+    rgba(242, 169, 75, 0.12) 60%,
+    transparent 76%
+  );
+  transform: skewX(-22deg) translateX(0);
+  mix-blend-mode: screen;
+}
+
+.photo-fx-surface:hover .photo-glare-layer,
+.photo-fx-surface:focus-visible .photo-glare-layer,
+.chronicle-fact-card:hover .photo-glare-layer {
+  opacity: 1;
+}
+
+.photo-fx-surface:hover .photo-sheen-layer,
+.photo-fx-surface:focus-visible .photo-sheen-layer,
+.chronicle-fact-card:hover .photo-sheen-layer {
+  opacity: 1;
+  animation: photo-sheen-sweep 0.95s var(--ease-editorial) forwards;
+}
+
+@keyframes photo-sheen-sweep {
+  0% {
+    transform: skewX(-22deg) translateX(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: skewX(-22deg) translateX(420%);
+    opacity: 0;
+  }
+}
+
+.veteran-photo-caption {
   margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.52;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--ink-secondary);
-  max-width: 38ch;
-}
-
-.veteran-photo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.veteran-photo-actions [hidden] {
-  display: none;
 }
 
 .dossier-cards {
@@ -1903,15 +2008,17 @@ button {
   transition: transform 0.65s var(--ease-editorial), filter 0.35s ease;
 }
 
-.photo-stage-frame:hover .photo-stage-img {
-  transform: scale(1.03);
-  filter: contrast(1.08);
+.photo-stage-frame:hover .photo-stage-img,
+.photo-stage-frame:focus-visible .photo-stage-img {
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.07);
+  filter: contrast(1.08) brightness(1.05);
 }
 
 .photo-stage-hint {
   position: absolute;
   right: 14px;
   bottom: 14px;
+  z-index: 4;
   padding: 7px 12px;
   background: rgba(10, 12, 16, 0.84);
   border: 1px solid var(--border-strong);
@@ -1990,6 +2097,7 @@ button {
 }
 
 .photo-thumb-media {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -1997,18 +2105,45 @@ button {
   background: #0a0d13;
 }
 
+.photo-thumb-media::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -100%;
+  width: 56%;
+  height: 140%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 232, 185, 0.36) 50%,
+    transparent 80%
+  );
+  transform: skewX(-22deg);
+  opacity: 0;
+}
+
+.photo-thumb-btn:hover .photo-thumb-media::after {
+  opacity: 1;
+  animation: photo-sheen-sweep 0.78s var(--ease-editorial) forwards;
+}
+
 .photo-thumb-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   opacity: 0.84;
-  transition: transform 0.45s var(--ease-editorial), opacity 0.25s ease;
+  transition:
+    transform 0.48s var(--ease-editorial),
+    opacity 0.25s ease,
+    filter 0.3s ease;
 }
 
 .photo-thumb-btn:hover .photo-thumb-media img,
 .photo-thumb-btn.is-active .photo-thumb-media img {
   opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.09);
+  filter: contrast(1.06) brightness(1.05);
 }
 
 .photo-thumb-meta {
